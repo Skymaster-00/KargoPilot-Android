@@ -1,5 +1,25 @@
 # Değişiklikler
 
+## 1.2.0
+
+### Hata Düzeltmeleri
+- Arka plan `JobScheduler` kontrolü artık uygulama her açıldığında zamanlayıcıyı sıfırlamıyor; yalnızca iş yoksa veya aralık değiştiyse yeniden planlanıyor.
+- 60 saniyelik yenileme beklemesi artık yalnızca başarılı sorgulara uygulanıyor; ağ/anahtar hatalarından sonra anında tekrar denenebiliyor ve bekleme durumunda doğru bilgi mesajı gösteriliyor.
+- Ön planda elle yapılan yenilemelerde tekrar bildirim gönderilmesi engellendi.
+- Arka plan ve manuel sorgular ayrı iş parçacığı kuyruklarına taşındı; arka plan taraması manuel yenilemeyi bloklamıyor.
+- Ana ekrandaki "Teslim aldığın" sayacı arşivlenmiş gönderileri hariç tutacak şekilde düzeltildi; 17TRACK `Delivered` rozeti tamamlandı stiliyle gösteriliyor.
+- Sonradan eklenen posta kodu / telefon son 4 hane bilgileri 17TRACK `changeparam` uç noktasıyla güncelleniyor.
+- Yedek dosyası üzerine yazarken Android SAF `"wt"` kesme modu eklendi.
+- Koyu tema açılışındaki beyaz ekran parlaması giderildi; `receiveTracking` değişiklik olmadığında açık formu veya haritayı sıfırlamıyor.
+
+### Yeni Özellikler
+- **Akıllı takip ekleme:** Takip numarası biçimine göre otomatik firma önerisi, tek dokunuşla panodan takip numarası/firma ayıklama ve Android **Paylaş → KargoPilot** (`ACTION_SEND`) desteği.
+- **Toplu yenileme ve ilerleme görünümü:** Ana ekranda "Hepsini yenile", gönderilerde 4 aşamalı ilerleme çubuğu, göreli hareket zamanı ve 4+ gün hareketsizlik uyarısı.
+- **Harita iyileştirmeleri:** Tek gönderi haritasında duraklar arası kesikli rota çizgisi (polyline) ve koyu tema harita görünümü.
+- **Özel firma yönetimi, yön & sıralama:** Özel firmaları düzenleme/silme, Gelen/Giden kargo etiketi, son eklenen / son hareket / A–Z sıralaması ve teslim edilenler için otomatik arşivleme (7/14/30 gün).
+- **Bildirim özelleştirme:** 2/6/12 saat kontrol sıklığı, sessiz saatler (23:00–08:00) ve yalnızca önemli durumlar filtresi.
+- **Native Android geliştirmeleri:** Ana ekran Widget'ı, Android 15 (`targetSdk 35`) edge-to-edge uyumu, Android 13+ predictive back desteği, Material You Adaptive/Monochrome ikon, R8 küçültme (`minifyEnabled true`), destekleyen uluslararası firmalarda `{num}` ile doğrudan takip bağlantısı ve isteğe bağlı GitHub Releases güncelleme kontrolü.
+
 ## 1.1.2
 
 - Önceki koyu tema görünümü geri geldi. Arka plan ve kartlarda füme tonları, paket çiziminde ve ana düğmelerde daha yumuşak yeşil kullanıldı.

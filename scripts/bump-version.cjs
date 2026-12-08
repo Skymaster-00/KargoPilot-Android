@@ -12,7 +12,7 @@ if(compare(version,old)<=0)throw Error(`Version must be greater than ${old}`);
 build=build.replace(/versionName '[^']+'/,`versionName '${version}'`).replace(/versionCode \d+/,`versionCode ${code}`);
 fs.writeFileSync(buildFile,build);
 const appFile=path.join(root,'app/src/main/assets/app.js');
-fs.writeFileSync(appFile,fs.readFileSync(appFile,'utf8').replace(`KargoPilot ${old}`,`KargoPilot ${version}`));
+fs.writeFileSync(appFile,fs.readFileSync(appFile,'utf8').replace(`KargoPilot ${old}`,`KargoPilot ${version}`).replace(`APP_VERSION = '${old}'`,`APP_VERSION = '${version}'`));
 const featureFile=path.join(root,'app/src/main/assets/features.js');
 if(fs.existsSync(featureFile))fs.writeFileSync(featureFile,fs.readFileSync(featureFile,'utf8').replaceAll(`KargoPilot ${old}`,`KargoPilot ${version}`));
 const pkgFile=path.join(root,'package.json');
