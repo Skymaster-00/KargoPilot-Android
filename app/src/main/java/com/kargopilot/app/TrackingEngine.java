@@ -222,12 +222,12 @@ final class TrackingEngine {
 
         JSONObject next;
         boolean failed = false;
+        String activeProvider = provider();
+        String activeSource = "ship24".equals(activeProvider) ? "Ship24" : "17TRACK";
         try {
-            String activeProvider = provider();
             String key = SecureTrackingKey.read(context, activeProvider);
             if (key.isEmpty()) {
-                String name = "ship24".equals(activeProvider) ? "Ship24" : "17TRACK";
-                throw new TrackingApi.Failure(-3, "Canlı takip için Ayarlar’dan " + name + " API anahtarını bağla.");
+                throw new TrackingApi.Failure(-3, "Canlı takip için Ayarlar’dan " + activeSource + " API anahtarını bağla.");
             }
             if ("ship24".equals(activeProvider)) {
                 next = Ship24Api.get(s, key);
@@ -238,6 +238,7 @@ final class TrackingEngine {
             failed = true;
             try {
                 next = new JSONObject(previous.toString());
+                if (next.optString("source").isEmpty()) next.put("source", activeSource);
                 next.put("error", error instanceof TrackingApi.Failure
                         ? error.getMessage()
                         : error instanceof java.net.SocketTimeoutException
