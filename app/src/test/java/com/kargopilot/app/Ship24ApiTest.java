@@ -55,4 +55,21 @@ public class Ship24ApiTest {
         assertEquals(0, empty.getJSONArray("events").length());
         assertTrue(empty.getString("message").contains("Ship24"));
     }
+
+    @Test public void extractsValidationErrorAndFallsBackToPerCallEndpointOn403() throws Exception {
+        String extracted = Ship24Api.extractErrorMessage("{\"errors\":[{\"code\":\"validation_error\",\"message\":\"trackingNumber must be valid\"}]}");
+        assertEquals("validation_error: trackingNumber must be valid", extracted);
+
+        List<String> calls = new ArrayList<>();
+        JSONObject result = Ship24Api.get(new JSONObject().put("number", "TEST9999"), "apik_test_123456", (endpoint, key, request) -> {
+            calls.add(endpoint);
+            if (endpoint.equals("trackers/track")) throw new TrackingApi.Failure(403, "no_active_subscription");
+            return new JSONObject().put("data", new JSONObject().put("trackings", new JSONArray().put(
+                    new JSONObject().put("shipment", new JSONObject().put("statusMilestone", "in_transit"))
+                            .put("events", new JSONArray())
+            )));
+        });
+        assertEquals(Arrays.asList("trackers/track", "tracking/search"), calls);
+        assertEquals("InTransit", result.getString("status"));
+    }
 }

@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 1.3.1
+
+- Ship24 `400/422/403` hata yanıtlarındaki gerçek API hata detayı (`errors[0].message`) artık doğrudan ekranda gösteriliyor.
+- Ship24 `Per-Call` ücretsiz plan kullanan hesaplar için `403` yanıtında otomatik `/tracking/search` yedek uç noktası eklendi.
+- İlk sorgu hata verdiğinde gönderi detayındaki başlık etiketi artık doğru sağlayıcıyı (`SHIP24 · TAŞIYICI HAREKETLERİ`) gösteriyor.
+
 ## 1.3.0
 
 - **Ship24 API desteği:** Ayarlar → Canlı takip bağlantısı altından artık **17TRACK** veya **Ship24 (Gmail)** sağlayıcısı seçilebiliyor.

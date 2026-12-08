@@ -20,7 +20,7 @@ const ICONS = {
  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
  sort:'<path d="M3 6h14M3 12h10M3 18h6M18 8v10m0 0-3-3m3 3 3-3"/>'
 };
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.box}</svg>`;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e = escapeHTML;
