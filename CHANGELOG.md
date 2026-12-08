@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 1.3.0
+
+- **Ship24 API desteği:** Ayarlar → Canlı takip bağlantısı altından artık **17TRACK** veya **Ship24 (Gmail)** sağlayıcısı seçilebiliyor.
+- Her sağlayıcının API anahtarı Android Keystore AES-GCM ile cihazda ayrı ve şifreli olarak saklanır; yedeklere ve kaynak koda eklenmez.
+- Gönderi detayındaki durum rozeti ve hareket başlığı verinin geldiği kaynağı (`17TRACK` veya `Ship24`) dinamik olarak gösterir.
+- Ship24 yanıt ayrıştırıcısı ve sağlayıcı geçişi için yeni Java birim testleri ve Playwright arayüz testleri eklendi.
+
 ## 1.2.0
 
 ### Hata Düzeltmeleri

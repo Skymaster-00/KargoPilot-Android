@@ -265,8 +265,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String trackingConnection() { return tracking.connection().toString(); }
         @JavascriptInterface public boolean systemDark() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
 
+        @JavascriptInterface public boolean setTrackingProvider(String provider) {
+            boolean ok = tracking.setProvider(provider);
+            runOnUiThread(MainActivity.this::pushTracking);
+            return ok;
+        }
+
         @JavascriptInterface public boolean setTrackingKey(String key) {
-            boolean ok = SecureTrackingKey.save(MainActivity.this, key.trim());
+            boolean ok = SecureTrackingKey.save(MainActivity.this, tracking.provider(), key.trim());
             tracking.schedule(true);
             return ok;
         }

@@ -95,6 +95,22 @@ final class TrackingEngine {
         return (v == 2 || v == 6 || v == 12) ? v : 6;
     }
 
+    String provider() {
+        String p = prefs().getString("provider", "17track");
+        return "ship24".equals(p) ? "ship24" : "17track";
+    }
+
+    boolean setProvider(String p) {
+        String safe = "ship24".equals(p) ? "ship24" : "17track";
+        boolean ok = prefs().edit().putString("provider", safe).commit();
+        schedule(true);
+        return ok;
+    }
+
+    boolean isActiveConfigured() {
+        return !SecureTrackingKey.read(context, provider()).isEmpty();
+    }
+
     boolean quietHours() { return prefs().getBoolean("quietHours", false); }
 
     boolean importantOnly() { return prefs().getBoolean("importantOnly", false); }
@@ -110,7 +126,13 @@ final class TrackingEngine {
         JSONObject out = new JSONObject();
         try {
             JobScheduler jobs = context.getSystemService(JobScheduler.class);
-            out.put("configured", !SecureTrackingKey.read(context).isEmpty())
+            String activeProvider = provider();
+            boolean has17 = !SecureTrackingKey.read(context, "17track").isEmpty();
+            boolean hasShip24 = !SecureTrackingKey.read(context, "ship24").isEmpty();
+            out.put("provider", activeProvider)
+               .put("configured17Track", has17)
+               .put("configuredShip24", hasShip24)
+               .put("configured", "ship24".equals(activeProvider) ? hasShip24 : has17)
                .put("notificationsEnabled", prefs().getBoolean("notifications", false))
                .put("permissionGranted", permission())
                .put("backgroundScheduled", isJobPending(jobs))
@@ -126,7 +148,7 @@ final class TrackingEngine {
     void schedule(boolean force) {
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         if (jobs == null) return;
-        if (SecureTrackingKey.read(context).isEmpty() || !prefs().getBoolean("notifications", false) || !permission()) {
+        if (!isActiveConfigured() || !prefs().getBoolean("notifications", false) || !permission()) {
             jobs.cancel(JOB_ID);
             prefs().edit().remove("scheduledInterval").apply();
             return;
@@ -201,9 +223,17 @@ final class TrackingEngine {
         JSONObject next;
         boolean failed = false;
         try {
-            String key = SecureTrackingKey.read(context);
-            if (key.isEmpty()) throw new TrackingApi.Failure(-3, "Canlı takip için Ayarlar’dan 17TRACK API anahtarını bağla.");
-            next = TrackingApi.get(s, carrierCode(s.optString("carrier")), key, updateParams);
+            String activeProvider = provider();
+            String key = SecureTrackingKey.read(context, activeProvider);
+            if (key.isEmpty()) {
+                String name = "ship24".equals(activeProvider) ? "Ship24" : "17TRACK";
+                throw new TrackingApi.Failure(-3, "Canlı takip için Ayarlar’dan " + name + " API anahtarını bağla.");
+            }
+            if ("ship24".equals(activeProvider)) {
+                next = Ship24Api.get(s, key);
+            } else {
+                next = TrackingApi.get(s, carrierCode(s.optString("carrier")), key, updateParams);
+            }
         } catch (Exception error) {
             failed = true;
             try {

@@ -11,14 +11,15 @@ const seed={version:1,shipments:[{id:'test-live',carrier:'kolay',number:'TEST000
  await context.addInitScript(seed=>{
   if(!localStorage.getItem('store'))localStorage.setItem('store',JSON.stringify(seed));
   window.calls=[];window.testCache={};window.testClipboard='Aras Kargo gönderiniz yola çıktı. Takip no: 987654321098';
-  window.testConnection={configured:false,notificationsEnabled:false,permissionGranted:false,backgroundScheduled:false,intervalHours:6,quietHours:false,importantOnly:false};
+  window.testConnection={provider:'17track',configured:false,configured17Track:false,configuredShip24:false,notificationsEnabled:false,permissionGranted:false,backgroundScheduled:false,intervalHours:6,quietHours:false,importantOnly:false};
   window.Native={
    read:()=>localStorage.getItem('store'),save:value=>{localStorage.setItem('store',value);return true;},
    open:url=>calls.push(['open',url]),openTracking:url=>calls.push(['openTracking',url]),copy:text=>calls.push(['copy',text]),share:text=>calls.push(['share',text]),
    readClipboard:()=>window.testClipboard,
    exportBackup:json=>calls.push(['backup',json]),importBackup:()=>{},
    theme:dark=>calls.push(['theme',dark]),trackingSnapshot:()=>JSON.stringify(testCache),trackingConnection:()=>JSON.stringify(testConnection),
-   setTrackingKey:key=>{testConnection.configured=!!key;calls.push(['keySaved',!!key]);return true;},
+   setTrackingProvider:p=>{testConnection.provider=p;testConnection.configured=p==='ship24'?testConnection.configuredShip24:testConnection.configured17Track;calls.push(['provider',p]);return true;},
+   setTrackingKey:key=>{if(testConnection.provider==='ship24')testConnection.configuredShip24=!!key;else testConnection.configured17Track=!!key;testConnection.configured=!!key;calls.push(['keySaved',testConnection.provider,!!key]);return true;},
    setNotifications:on=>{testConnection.notificationsEnabled=on;testConnection.backgroundScheduled=on&&testConnection.permissionGranted&&testConnection.configured;calls.push(['notifications',on]);},
    setNotificationOptions:(h,q,imp)=>{testConnection.intervalHours=h;testConnection.quietHours=q;testConnection.importantOnly=imp;calls.push(['notifOpts',h,q,imp]);},
    testNotification:()=>calls.push(['testNotification']),notificationSettings:()=>calls.push(['notificationSettings']),
@@ -109,7 +110,18 @@ const seed={version:1,shipments:[{id:'test-live',carrier:'kolay',number:'TEST000
  assert.equal(JSON.parse(backup).preferences.theme,'dark');
  assert.equal(JSON.parse(backup).preferences.autoArchiveDays,14);
 
- // API setup & notification permissions
+ // API setup (17TRACK + Ship24 provider toggle) & notification permissions
+ await page.getByRole('button',{name:'Ship24 (Gmail)',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>calls.filter(c=>c[0]==='provider').at(-1)),['provider','ship24']);
+ await page.getByRole('button',{name:'API anahtarını bağla',exact:true}).click();
+ await page.getByText('Kişisel Ship24 API Key',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Ship24 panelini aç'}).click();
+ assert.deepEqual(await page.evaluate(()=>calls.at(-1)),['open','https://dashboard.ship24.com/']);
+ await page.locator('#api-key').fill('apik_test_ship24_key_123');
+ await page.getByRole('button',{name:'Bağlantıyı kaydet'}).click();
+ await page.getByText('Ship24 anahtarı bağlı',{exact:true}).waitFor();
+ assert(!await page.evaluate(()=>localStorage.getItem('store').includes('apik_test_ship24_key_123')));
+ await page.getByRole('button',{name:'17TRACK',exact:true}).click();
  await page.getByRole('button',{name:'API anahtarını bağla',exact:true}).click();
  await page.locator('#api-key').fill('test-personal-api-key');await page.getByRole('button',{name:'Bağlantıyı kaydet'}).click();
  assert(!await page.evaluate(()=>localStorage.getItem('store').includes('test-personal-api-key')));
