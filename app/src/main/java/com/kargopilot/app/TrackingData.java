@@ -56,6 +56,84 @@ public final class TrackingData {
         return result;
     }
 
+    public static String mapShip24Milestone(String milestone) {
+        if (milestone == null) return "NotFound";
+        switch (milestone.trim().toLowerCase(Locale.US)) {
+            case "info_received": return "InfoReceived";
+            case "in_transit": return "InTransit";
+            case "available_for_pickup": return "AvailableForPickup";
+            case "out_for_delivery": return "OutForDelivery";
+            case "delivered": return "Delivered";
+            case "failed_attempt":
+            case "delivery_attempt_failed": return "DeliveryFailure";
+            case "exception": return "Exception";
+            default: return "NotFound";
+        }
+    }
+
+    public static JSONObject normalizeShip24(JSONObject response, long now) throws JSONException {
+        JSONObject data = response.optJSONObject("data");
+        JSONArray trackings = data == null ? response.optJSONArray("trackings") : data.optJSONArray("trackings");
+        if (trackings == null || trackings.length() == 0) {
+            return new JSONObject()
+                    .put("source", "Ship24")
+                    .put("status", "NotFound")
+                    .put("syncedAt", now)
+                    .put("events", new JSONArray())
+                    .put("providerName", "")
+                    .put("message", "Ship24 henüz bu gönderi için hareket bulamadı. Biraz sonra tekrar yenile.");
+        }
+        JSONObject tracking = trackings.getJSONObject(0);
+        JSONObject shipment = tracking.optJSONObject("shipment");
+        String milestone = shipment == null ? "" : string(shipment, "statusMilestone");
+        String providerName = "";
+        JSONArray couriers = tracking.optJSONArray("couriers");
+        if (couriers != null && couriers.length() > 0) {
+            JSONObject firstCourier = couriers.optJSONObject(0);
+            if (firstCourier != null) {
+                providerName = string(firstCourier, "name");
+                if (providerName.isEmpty()) providerName = string(firstCourier, "courierCode");
+            }
+        }
+        List<JSONObject> events = new ArrayList<>();
+        JSONArray rawEvents = tracking.optJSONArray("events");
+        if (rawEvents != null) {
+            for (int i = 0; i < rawEvents.length(); i++) {
+                JSONObject raw = rawEvents.optJSONObject(i);
+                if (raw == null) continue;
+                String time = string(raw, "occurrenceDatetime");
+                if (time.isEmpty()) time = string(raw, "datetime");
+                String desc = string(raw, "status");
+                if (desc.isEmpty()) desc = string(raw, "statusCode");
+                String loc = string(raw, "location");
+                if (providerName.isEmpty()) providerName = string(raw, "courierCode");
+                if (milestone.isEmpty()) milestone = string(raw, "statusMilestone");
+                events.add(new JSONObject().put("time", time).put("description", desc).put("location", loc));
+            }
+        }
+        Collections.sort(events, (a, b) -> Long.compare(timeMillis(b.optString("time")), timeMillis(a.optString("time"))));
+        Set<String> seen = new HashSet<>();
+        JSONArray normalized = new JSONArray();
+        for (JSONObject ev : events) {
+            String key = ev.optString("time") + "|" + ev.optString("description") + "|" + ev.optString("location");
+            if (seen.add(key) && normalized.length() < 120) normalized.put(ev);
+        }
+        JSONObject result = new JSONObject();
+        result.put("source", "Ship24");
+        result.put("status", mapShip24Milestone(milestone));
+        result.put("syncedAt", now);
+        result.put("events", normalized);
+        result.put("providerName", providerName);
+        if (shipment != null) {
+            JSONObject delivery = shipment.optJSONObject("delivery");
+            String est = delivery == null ? "" : string(delivery, "estimatedDeliveryDate");
+            if (!est.isEmpty()) {
+                result.put("eta", new JSONObject().put("from", est).put("to", "").put("source", "Ship24"));
+            }
+        }
+        return result;
+    }
+
     private static JSONObject event(JSONObject raw) throws JSONException {
         JSONObject translated = raw.optJSONObject("description_translation");
         String description = translated == null ? "" : string(translated, "description");
